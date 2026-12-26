@@ -449,14 +449,15 @@ object PluginManager {
     }
 
     /**
-     * Installs new extensions from the built-in repositories, and opens the first one as home page
-     * if none has been chosen yet. Repositories added by the user are never installed automatically.
+     * Installs new extensions from the built-in repositories, and makes sure that the home page
+     * shows one of them. Repositories added by the user are never installed automatically.
      *
      * Each extension is installed only once, so that it stays removed if the user deletes it.
      */
     @InternalAPI
     suspend fun installNewPrebuiltPlugins(activity: Activity) {
         assertNonRecursiveCallstack()
+        selectPrebuiltHomePage(activity)
 
         val alreadyInstalled = getKey<Array<String>>(PREBUILT_INSTALLED_KEY) ?: emptyArray()
         val newPlugins = PREBUILT_REPOSITORIES.toList()
@@ -478,13 +479,22 @@ object PluginManager {
         if (installed.isEmpty()) return
         setKey(PREBUILT_INSTALLED_KEY, alreadyInstalled + installed.map { it.plugin.url })
 
-        if (DataStoreHelper.currentHomePage == null) {
-            val files = installed.map {
-                getPluginPath(activity, it.plugin.internalName, it.repositoryData.url).absolutePath
-            }
-            DataStoreHelper.currentHomePage = APIHolder.allProviders.toList()
-                .firstOrNull { it.hasMainPage && it.sourcePlugin in files }?.name
-        }
+        selectPrebuiltHomePage(activity)
+        afterPluginsLoadedEvent.invoke(false)
+    }
+
+    /**
+     * Opens a built-in extension as home page when nothing is selected. This runs on every start,
+     * because the first setup and the provider settings clear the selection. Choosing "None" is
+     * saved as a selection, so it is kept.
+     */
+    private fun selectPrebuiltHomePage(context: Context) {
+        if (DataStoreHelper.currentHomePage != null) return
+        val folders = PREBUILT_REPOSITORIES.map { getPluginPath(context, "", it.url).parent }
+        val provider = APIHolder.allProviders.toList().firstOrNull { api ->
+            api.hasMainPage && api.sourcePlugin?.let { File(it).parent } in folders
+        } ?: return
+        DataStoreHelper.currentHomePage = provider.name
         afterPluginsLoadedEvent.invoke(true)
     }
 
