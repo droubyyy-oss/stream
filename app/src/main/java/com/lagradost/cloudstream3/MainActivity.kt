@@ -1387,6 +1387,8 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                         afterPluginsLoadedEvent.invoke(false)
                     }
 
+                    PluginManager.installNewPrebuiltPlugins(this@MainActivity)
+
                     //Automatically download not existing plugins, using mode specified.
                     /*val autoDownloadPlugin = AutoDownloadMode.getEnum(
                         settingsManager.getInt(

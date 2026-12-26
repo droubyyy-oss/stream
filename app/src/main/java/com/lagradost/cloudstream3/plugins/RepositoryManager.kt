@@ -97,9 +97,14 @@ data class PluginWrapper(
 
 object RepositoryManager {
     const val ONLINE_PLUGINS_FOLDER = "Extensions"
-    val PREBUILT_REPOSITORIES: Array<RepositoryData> by lazy {
-        getKey<Array<RepositoryData>>("PREBUILT_REPOSITORIES") ?: emptyArray()
-    }
+
+    /** Always available, and its extensions are installed automatically. */
+    val PREBUILT_REPOSITORIES: Array<RepositoryData> = arrayOf(
+        RepositoryData(
+            name = "NemoStream",
+            url = "https://raw.githubusercontent.com/droubyyy-oss/Cloud/builds/repo.json"
+        )
+    )
     private val GH_REGEX =
         Regex("^https://raw.githubusercontent.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/(.*)$")
 
@@ -246,6 +251,8 @@ object RepositoryManager {
     // Don't want to read before we write in another thread
     private val repoLock = Mutex()
     suspend fun addRepository(repository: RepositoryData) {
+        // Already built in, adding it again would list it twice
+        if (PREBUILT_REPOSITORIES.any { it.url == repository.url }) return
         repoLock.withLock {
             // No duplicates, but we want the new repository instead of the old one
             var currentRepos = getRepositories()

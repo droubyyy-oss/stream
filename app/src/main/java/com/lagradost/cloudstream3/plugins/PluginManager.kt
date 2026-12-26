@@ -52,6 +52,7 @@ import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
 import com.lagradost.cloudstream3.utils.AppContextUtils.getApiProviderLangSettings
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.Coroutines.main
+import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.ExtractorApi
 import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
 import com.lagradost.cloudstream3.utils.UiText
@@ -69,6 +70,9 @@ import java.io.InputStreamReader
 // Different keys for local and not since local can be removed at any time without app knowing, hence the local are getting rebuilt on every app start
 const val PLUGINS_KEY = "PLUGINS_KEY"
 const val PLUGINS_KEY_LOCAL = "PLUGINS_KEY_LOCAL"
+
+/** Extensions of the built-in repositories that were installed automatically before. */
+const val PREBUILT_INSTALLED_KEY = "PREBUILT_INSTALLED_KEY"
 
 const val EXTENSIONS_CHANNEL_ID = "cloudstream3.extensions"
 const val EXTENSIONS_CHANNEL_NAME = "Extensions"
@@ -442,6 +446,46 @@ object PluginManager {
         // }
 
         Log.i(TAG, "Plugin download done!")
+    }
+
+    /**
+     * Installs new extensions from the built-in repositories, and opens the first one as home page
+     * if none has been chosen yet. Repositories added by the user are never installed automatically.
+     *
+     * Each extension is installed only once, so that it stays removed if the user deletes it.
+     */
+    @InternalAPI
+    suspend fun installNewPrebuiltPlugins(activity: Activity) {
+        assertNonRecursiveCallstack()
+
+        val alreadyInstalled = getKey<Array<String>>(PREBUILT_INSTALLED_KEY) ?: emptyArray()
+        val newPlugins = PREBUILT_REPOSITORIES.toList()
+            .amap { getRepoPlugins(it) ?: emptyList() }
+            .flatten()
+            .filter { it.plugin.url !in alreadyInstalled && it.plugin.status != PROVIDER_STATUS_DOWN }
+
+        val installed = newPlugins.filter {
+            val file = getPluginPath(activity, it.plugin.internalName, it.repositoryData.url)
+            file.exists() || downloadPlugin(
+                activity,
+                it.plugin.url,
+                it.plugin.fileHash,
+                it.plugin.internalName,
+                file,
+                true
+            )
+        }
+        if (installed.isEmpty()) return
+        setKey(PREBUILT_INSTALLED_KEY, alreadyInstalled + installed.map { it.plugin.url })
+
+        if (DataStoreHelper.currentHomePage == null) {
+            val files = installed.map {
+                getPluginPath(activity, it.plugin.internalName, it.repositoryData.url).absolutePath
+            }
+            DataStoreHelper.currentHomePage = APIHolder.allProviders.toList()
+                .firstOrNull { it.hasMainPage && it.sourcePlugin in files }?.name
+        }
+        afterPluginsLoadedEvent.invoke(true)
     }
 
     @Throws

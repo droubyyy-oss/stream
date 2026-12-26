@@ -85,6 +85,15 @@ android {
     }
 
     signingConfigs {
+        // Permanent NemoStream key, provided by GitHub Actions secrets.
+        System.getenv("NEMO_KEYSTORE_FILE")?.let { keystore ->
+            create("nemostream") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("NEMO_KEYSTORE_PASSWORD")
+                keyAlias = "nemostream"
+                keyPassword = System.getenv("NEMO_KEYSTORE_PASSWORD")
+            }
+        }
         // We just use SIGNING_KEY_ALIAS here since it won't change
         // so won't kill the configuration cache.
         if (System.getenv("SIGNING_KEY_ALIAS") != null) {
@@ -103,11 +112,14 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.lagradost.cloudstream3"
+        // The code namespace stays com.lagradost.cloudstream3, because extensions depend on it.
+        applicationId = "com.droubyyy.nemostream"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = libs.versions.versionCode.get().toInt()
-        versionName = libs.versions.versionName.get()
+        // Every GitHub Actions build gets a higher version, so it installs over the previous one.
+        val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
 
         manifestPlaceholders["target_sdk_version"] = libs.versions.targetSdk.get()
 
@@ -166,6 +178,7 @@ android {
     productFlavors {
         create("stable") {
             dimension = "state"
+            signingConfig = signingConfigs.findByName("nemostream") ?: signingConfigs.getByName("debug")
         }
         create("prerelease") {
             dimension = "state"
