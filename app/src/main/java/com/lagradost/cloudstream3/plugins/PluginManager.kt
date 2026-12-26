@@ -60,6 +60,9 @@ import com.lagradost.cloudstream3.utils.downloader.DownloadFileManagement.saniti
 import com.lagradost.cloudstream3.utils.extractorApis
 import com.lagradost.cloudstream3.utils.txt
 import dalvik.system.PathClassLoader
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -463,24 +466,51 @@ object PluginManager {
         val newPlugins = PREBUILT_REPOSITORIES.toList()
             .amap { getRepoPlugins(it) ?: emptyList() }
             .flatten()
+            .distinctBy { it.plugin.url }
             .filter { it.plugin.url !in alreadyInstalled && it.plugin.status != PROVIDER_STATUS_DOWN }
 
-        val installed = newPlugins.filter {
-            val file = getPluginPath(activity, it.plugin.internalName, it.repositoryData.url)
-            file.exists() || downloadPlugin(
-                activity,
-                it.plugin.url,
-                it.plugin.fileHash,
-                it.plugin.internalName,
-                file,
-                true
-            )
+        val installed = downloadPluginsBatch(activity, newPlugins)
+        if (installed.isNotEmpty()) {
+            setKey(PREBUILT_INSTALLED_KEY, alreadyInstalled + installed.map { it.plugin.url })
+            selectPrebuiltHomePage(activity)
+            afterPluginsLoadedEvent.invoke(false)
         }
-        if (installed.isEmpty()) return
-        setKey(PREBUILT_INSTALLED_KEY, alreadyInstalled + installed.map { it.plugin.url })
+    }
 
-        selectPrebuiltHomePage(activity)
+    /** Installs all active plugins of a repository added by the user from Settings. Returns count ready. */
+    suspend fun installCustomRepoPlugins(activity: Activity, repo: RepositoryData): Int {
+        assertNonRecursiveCallstack()
+        val plugins = (getRepoPlugins(repo) ?: emptyList())
+            .filter { it.plugin.status != PROVIDER_STATUS_DOWN }
+        val installed = downloadPluginsBatch(activity, plugins)
         afterPluginsLoadedEvent.invoke(false)
+        return installed.size
+    }
+
+    /** Downloads and loads plugins six at a time instead of one by one. */
+    private suspend fun downloadPluginsBatch(
+        activity: Activity,
+        plugins: List<PluginWrapper>
+    ): List<PluginWrapper> {
+        val results = plugins.chunked(6).flatMap { batch ->
+            coroutineScope {
+                batch.map { wrapper ->
+                    async {
+                        val file = getPluginPath(activity, wrapper.plugin.internalName, wrapper.repositoryData.url)
+                        val ok = file.exists() || downloadPlugin(
+                            activity,
+                            wrapper.plugin.url,
+                            wrapper.plugin.fileHash,
+                            wrapper.plugin.internalName,
+                            file,
+                            true
+                        )
+                        wrapper to ok
+                    }
+                }.awaitAll()
+            }
+        }
+        return results.filter { it.second }.map { it.first }
     }
 
     /**

@@ -6,7 +6,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-PACKAGE = "com.droubyyy.nemostream"
+PACKAGE = "com.droubyyy.aljoud"
 OUT = Path("shots")
 OUT.mkdir(exist_ok=True)
 
@@ -71,6 +71,6 @@ crashes = [line for line in log.splitlines() if "AndroidRuntime" in line]
 print("extensions:", files)
 print("crash lines:", crashes[:30])
 
-ok = ".cs3" in files and "Feature films" in home and not any("FATAL" in line for line in crashes)
+ok = ".cs3" in files and len(home) > 0 and not any("FATAL" in line for line in crashes)
 print("RESULT:", "ok" if ok else "FAILED")
 sys.exit(0 if ok else 1)

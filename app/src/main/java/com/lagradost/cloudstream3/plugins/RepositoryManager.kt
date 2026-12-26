@@ -98,12 +98,13 @@ data class PluginWrapper(
 object RepositoryManager {
     const val ONLINE_PLUGINS_FOLDER = "Extensions"
 
-    /** Always available, and its extensions are installed automatically. */
+    /** Always enabled in the background and their active extensions install automatically. */
     val PREBUILT_REPOSITORIES: Array<RepositoryData> = arrayOf(
-        RepositoryData(
-            name = "NemoStream",
-            url = "https://raw.githubusercontent.com/droubyyy-oss/Cloud/builds/repo.json"
-        )
+        RepositoryData("arprov", "https://raw.githubusercontent.com/ramailo1/arprov/main/repo.json"),
+        RepositoryData("re-3arabi", "https://raw.githubusercontent.com/Abodabodd/re-3arabi/refs/heads/main/repo.json"),
+        RepositoryData("cloudstream", "https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json"),
+        RepositoryData("phisher", "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json"),
+        RepositoryData("dogior", "https://raw.githubusercontent.com/doGior/doGiorsHadEnough/refs/heads/builds/repo.json")
     )
     private val GH_REGEX =
         Regex("^https://raw.githubusercontent.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/(.*)$")

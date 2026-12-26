@@ -113,7 +113,7 @@ android {
 
     defaultConfig {
         // The code namespace stays com.lagradost.cloudstream3, because extensions depend on it.
-        applicationId = "com.droubyyy.nemostream"
+        applicationId = "com.droubyyy.aljoud"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // Every GitHub Actions build gets a higher version, so it installs over the previous one.
