@@ -41,7 +41,13 @@ jobs:
           NEMO_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleStableRelease
+          set -o pipefail
+          ./gradlew :app:assembleStableRelease 2>&1 | tee build.log || {
+            # Show the reason on the run page, where it can be read without the full log.
+            ERRORS=$(grep -E -A4 '^e: |error:|What went wrong' build.log | head -60)
+            echo "::error title=Build failed::${ERRORS//$'\n'/%0A}"
+            exit 1
+          }
 
       # The app compares the file name with its own version to find updates.
       - name: Publish release
