@@ -3,7 +3,7 @@
     android:width="200dp" android:height="200dp"
     android:viewportWidth="68" android:viewportHeight="68">
     <group android:translateX="-20" android:translateY="-20">
-        <path android:fillColor="?attr/textColor" android:fillType="evenOdd" android:pathData="M38,54 L22,39 C26,49 26,59 22,69 Z" />
-        <path android:fillColor="?attr/textColor" android:fillType="evenOdd" android:pathData="M83,54 C74,34 46,31 33,54 C46,77 74,74 83,54 Z M50,44 L67,54 L50,64 Z" />
+        <path android:fillColor="?attr/textColor" android:pathData="M38,54 L22,39 C26,49 26,59 22,69 Z" />
+        <path android:fillColor="?attr/textColor" android:pathData="M83,54 C74,34 46,31 33,54 C46,77 74,74 83,54 Z M50,44 L67,54 L50,64 Z" />
     </group>
 </vector>
